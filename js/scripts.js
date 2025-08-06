@@ -1,145 +1,181 @@
-const previousOperationText = document.querySelector("#previous-operation");
-const currentOperationText = document.querySelector("#current-operation");
-const buttons = document.querySelectorAll("#buttons-container button");
-
 class Calculator {
-  constructor(previousOperationText, currentOperationText) {
-    this.previousOperationText = previousOperationText;
-    this.currentOperationText = currentOperationText;
-    this.currentOperation = "";
+  constructor(previousOperandTextElement, currentOperandTextElement) {
+    this.previousOperandTextElement = previousOperandTextElement;
+    this.currentOperandTextElement = currentOperandTextElement;
+    this.clear();
   }
 
-  // add digit to calculator screen
-  addDigit(digit) {
-    console.log(digit);
-    // Check if number already has a dot
-    if (digit === "." && this.currentOperationText.innerText.includes(".")) {
-      return;
-    }
-
-    this.currentOperation = digit;
-    this.updateScreen();
+  clear() {
+    this.currentOperand = "0";
+    this.previousOperand = "";
+    this.operation = undefined;
+    this.updateDisplay();
   }
 
-  // process all calculator operations
-  processOperation(operation) {
-    // Check if current value is empty
-    if (this.currentOperationText.innerText === "" && operation !== "C") {
-      // Change operation
-      if (this.previousOperationText.innerText !== "") {
-        this.changeOperation(operation);
-      }
-      return;
+  delete() {
+    if (this.currentOperand === "0") return;
+    this.currentOperand = this.currentOperand.toString().slice(0, -1);
+    if (this.currentOperand === "") {
+      this.currentOperand = "0";
     }
+    this.updateDisplay();
+  }
 
-    // Get current and previous values
-    let operationValue;
-    let previous = +this.previousOperationText.innerText.split(" ")[0];
-    let current = +this.currentOperationText.innerText;
+  appendNumber(number) {
+    if (number === "." && this.currentOperand.includes(".")) return;
+    if (this.currentOperand === "0" && number !== ".") {
+      this.currentOperand = number;
+    } else {
+      this.currentOperand = this.currentOperand.toString() + number.toString();
+    }
+    this.updateDisplay();
+  }
 
-    switch (operation) {
+  chooseOperation(operation) {
+    if (this.currentOperand === "0" && this.previousOperand === "") return;
+    if (this.previousOperand !== "") {
+      this.compute();
+    }
+    this.operation = operation;
+    this.previousOperand = this.currentOperand;
+    this.currentOperand = "0";
+    this.updateDisplay();
+  }
+
+  compute() {
+    let computation;
+    const prev = parseFloat(this.previousOperand);
+    const current = parseFloat(this.currentOperand);
+
+    const op =
+      this.operation === "÷"
+        ? "/"
+        : this.operation === "×"
+        ? "*"
+        : this.operation;
+
+    if (isNaN(prev) || isNaN(current)) return;
+
+    switch (op) {
       case "+":
-        operationValue = previous + current;
-        this.updateScreen(operationValue, operation, current, previous);
+        computation = prev + current;
         break;
       case "-":
-        operationValue = previous - current;
-        this.updateScreen(operationValue, operation, current, previous);
+        computation = prev - current;
         break;
       case "*":
-        operationValue = previous * current;
-        this.updateScreen(operationValue, operation, current, previous);
+        computation = prev * current;
         break;
       case "/":
-        operationValue = previous / current;
-        this.updateScreen(operationValue, operation, current, previous);
+        computation = prev / current;
         break;
-      case "DEL":
-        this.processDelOperator();
-        break;
-      case "CE":
-        this.processClearCurrentOperator();
-        break;
-      case "C":
-        this.processClearOperator();
-        break;
-      case "=":
-        this.processEqualOperator();
+      case "%":
+        computation = (prev / 100) * current;
         break;
       default:
         return;
     }
+    this.currentOperand = computation;
+    this.operation = undefined;
+    this.previousOperand = "";
+    this.updateDisplay();
   }
 
-  // Change values of calculator screen
-  updateScreen(
-    operationValue = null,
-    operation = null,
-    current = null,
-    previous = null
-  ) {
-    if (operationValue === null) {
-      // Append number to current value
-      this.currentOperationText.innerText += this.currentOperation;
+  getDisplayNumber(number) {
+    const stringNumber = number.toString();
+    const integerDigits = parseFloat(stringNumber.split(".")[0]);
+    const decimalDigits = stringNumber.split(".")[1];
+    let integerDisplay;
+
+    if (isNaN(integerDigits)) {
+      integerDisplay = "";
     } else {
-      // Check if value is zero, if is just add current value
-      if (previous === 0) {
-        operationValue = current;
-      }
-      // Add current value to previous
-      this.previousOperationText.innerText = `${operationValue} ${operation}`;
-      this.currentOperationText.innerText = "";
+      integerDisplay = integerDigits.toLocaleString("pt-BR", {
+        maximumFractionDigits: 0,
+      });
+    }
+
+    if (decimalDigits != null) {
+      return `${integerDisplay},${decimalDigits}`;
+    } else {
+      return integerDisplay;
     }
   }
 
-  // Change math operation
-  changeOperation(operation) {
-    const mathOperations = ["*", "-", "+", "/"];
-
-    if (!mathOperations.includes(operation)) {
-      return;
+  updateDisplay() {
+    this.currentOperandTextElement.innerText = this.getDisplayNumber(
+      this.currentOperand
+    );
+    if (this.operation != null) {
+      this.previousOperandTextElement.innerText = `${this.getDisplayNumber(
+        this.previousOperand
+      )} ${this.operation}`;
+    } else {
+      this.previousOperandTextElement.innerText = "";
     }
-
-    this.previousOperationText.innerText =
-      this.previousOperationText.innerText.slice(0, -1) + operation;
-  }
-
-  // Delete a digit
-  processDelOperator() {
-    this.currentOperationText.innerText =
-      this.currentOperationText.innerText.slice(0, -1);
-  }
-
-  // Clear current operation
-  processClearCurrentOperator() {
-    this.currentOperationText.innerText = "";
-  }
-
-  // Clear all operations
-  processClearOperator() {
-    this.currentOperationText.innerText = "";
-    this.previousOperationText.innerText = "";
-  }
-
-  // Process an operation
-  processEqualOperator() {
-    let operation = this.previousOperationText.innerText.split(" ")[1];
-
-    this.processOperation(operation);
   }
 }
 
-const calc = new Calculator(previousOperationText, currentOperationText);
+const numberButtons = document.querySelectorAll("[data-number]");
+const operationButtons = document.querySelectorAll("[data-operator]");
+const equalsButton = document.querySelector("[data-action=equals]");
+const deleteButton = document.querySelector("[data-action=delete]");
+const allClearButton = document.querySelector("[data-action=clear]");
+const previousOperandTextElement = document.querySelector(
+  "[data-previous-operand]"
+);
+const currentOperandTextElement = document.querySelector(
+  "[data-current-operand]"
+);
 
-buttons.forEach((btn) => {
-  btn.addEventListener("click", (e) => {
-    const value = e.target.innerText;
+const calculator = new Calculator(
+  previousOperandTextElement,
+  currentOperandTextElement
+);
 
-    if (+value >= 0 || value === ".") {
-      console.log(value);
-      calc.addDigit(value);
-    } else {
-      calc.processOperation(value);
-    }
+numberButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    calculator.appendNumber(button.innerText);
   });
+});
+
+operationButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    calculator.chooseOperation(button.innerText);
+  });
+});
+
+equalsButton.addEventListener("click", () => {
+  calculator.compute();
+});
+
+allClearButton.addEventListener("click", () => {
+  calculator.clear();
+});
+
+deleteButton.addEventListener("click", () => {
+  calculator.delete();
+});
+
+window.addEventListener("keydown", (event) => {
+  const key = event.key;
+  if (key >= "0" && key <= "9") {
+    calculator.appendNumber(key);
+  } else if (key === "." || key === ",") {
+    calculator.appendNumber(".");
+  } else if (key === "+" || key === "-") {
+    calculator.chooseOperation(key);
+  } else if (key === "*") {
+    calculator.chooseOperation("×");
+  } else if (key === "/") {
+    calculator.chooseOperation("÷");
+  } else if (key === "%") {
+    calculator.chooseOperation("%");
+  } else if (key === "Enter" || key === "=") {
+    calculator.compute();
+  } else if (key === "Backspace") {
+    calculator.delete();
+  } else if (key === "Escape") {
+    calculator.clear();
+  }
 });
